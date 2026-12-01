@@ -5608,11 +5608,35 @@ async function handleCustomerComplain(customerAccountNo, customerName, customerC
                 catLower.includes('2+') ||
                 catLower.includes('multi');
 
+            const currentMonthYear = now.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long'
+            });
+
+            const anchorDate = latestDueDateObj || now;
+            const startDateObj = new Date(
+                anchorDate.getFullYear(),
+                anchorDate.getMonth() - Math.max(computedMonths - 1, 0),
+                1
+            );
+            const startMonthYear = startDateObj.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long'
+            });
+            const endMonthYear = anchorDate.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long'
+            });
+
+            const fromToMonthsPhrase = computedMonths >= 2
+                ? `from ${startMonthYear} to ${endMonthYear} (${computedMonths} months unpaid)`
+                : '';
+
             let reminderStatus = 'overdue na';
             if (computedMonths >= 2) {
-                reminderStatus = `${computedMonths} months unpaid na`;
+                reminderStatus = `${fromToMonthsPhrase} na`;
             } else if (!rawCat || catLower === 'customers list' || catLower === 'overdue') {
-                reminderStatus = isMultiMonthUnpaid ? '2 months o higit pang overdue na' : 'overdue na';
+                reminderStatus = 'overdue na';
             } else if (isUpcoming) {
                 reminderStatus = 'malapit na ang due date';
             } else if (catLower === 'due today' || catLower === 'due') {
@@ -5635,41 +5659,17 @@ async function handleCustomerComplain(customerAccountNo, customerName, customerC
                 day: 'numeric'
             });
 
-            const currentMonthYear = now.toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'long'
-            });
-
+            // Para hindi maulit ang range sa billing period kapag multi-month, reference/latest month ang ilalagay
             let billingPeriodText = '';
             if (sub.billingMonth || sub.last_billed_month) {
                 billingPeriodText = sub.billingMonth || sub.last_billed_month;
-            } else if (latestDueDateObj && computedMonths >= 2) {
-                const startDateObj = new Date(
-                    latestDueDateObj.getFullYear(),
-                    latestDueDateObj.getMonth() - (computedMonths - 1),
-                    1
-                );
-                const startMonthYear = startDateObj.toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'long'
-                });
-                const endMonthYear = latestDueDateObj.toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'long'
-                });
-                billingPeriodText = startMonthYear === endMonthYear
-                    ? endMonthYear
-                    : `${startMonthYear} – ${endMonthYear}`;
             } else if (latestDueDateObj) {
-                billingPeriodText = latestDueDateObj.toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'long'
-                });
+                billingPeriodText = endMonthYear;
             } else {
                 billingPeriodText = currentMonthYear;
             }
 
-            // Ililista ang bawat petsa kapag 4+ months unpaid at may due_day; range lang kapag 2–3 months
+            // Ililista ang bawat eksaktong due date kapag 4+ months unpaid at may due_day
             let detailedDatesLine = '';
             if (latestDueDateObj && computedMonths >= 4) {
                 const dueDatesArr = [];
