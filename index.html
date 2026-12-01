@@ -5549,27 +5549,170 @@ async function handleCustomerComplain(customerAccountNo, customerName, customerC
             }).join('');
         }
 
-        function openNotificationModal(subId, category) {
-    const sub = subscribers.find(s => s.id === subId);
-    if(!sub) return;
+      function openNotificationModal(subId, category) {
+            const sub = subscribers.find(s => s.id === subId);
+            if (!sub) return;
 
-    // Ayusin ang category text para hindi maging "customers list" sa gitna ng pangungusap
-    const reminderStatus = (category === 'Customers List' || !category) ? 'overdue' : category.toLowerCase();
+            const now = new Date();
+            const rawCat = (category || '').trim();
+            const catLower = rawCat.toLowerCase();
+            const isUpcoming =
+                catLower.includes('upcoming') ||
+                catLower.includes('due soon') ||
+                catLower.includes('paalala');
 
-    document.getElementById('notif-modal-title').innerText = `Send Billing Reminder (${category})`;
-    document.getElementById('notif-recipient').value = `${sub.name} (${sub.contact}) - Acct: ${sub.id}`;
-    document.getElementById('notif-contact-raw').value = sub.contact;
-    
-    // Kunin ang kumpletong petsa ngayon (Date Sent)
-    const dateSent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-    const billingMonth = sub.billingMonth || 'October 2026';
+            const planAmt = parseFloat(sub.monthly_plan) || 0;
+            const balAmt = parseFloat(sub.balance) || 0;
+            const computedMonths = planAmt > 0 ? Math.floor(balAmt / planAmt) : 0;
 
-    let msg = `📅 Date Sent: ${dateSent}\n\nHi ${sub.name}, pinapaalala po namin mula sa TacsFiber na ang inyong balanse na ₱${(sub.balance||0).toLocaleString()} para sa nag-due na buwan ng ${billingMonth} para sa inyong internet plan ay ${reminderStatus} na po. Maraming salamat po!\n\nGCash Name: Ronel Tacocong\nGCash Number: 0960 462 2951\n\nMagandang Araw!\nTacsFiber Management`;
+            let dueDay = parseInt(sub.due_day, 10);
+            if ((isNaN(dueDay) || dueDay < 1 || dueDay > 31) && sub.date_installed) {
+                const instDate = new Date(sub.date_installed);
+                if (!isNaN(instDate.getTime())) {
+                    dueDay = instDate.getDate();
+                }
+            }
 
-    document.getElementById('notif-message').value = msg;
-    document.getElementById('notification-modal').classList.remove('hidden');
-    document.getElementById('notification-modal').classList.add('flex');
-}
+            let latestDueDateObj = null;
+            let dueDateFormatted = '';
+            let dueDayLabel = '';
+
+            if (!isNaN(dueDay) && dueDay >= 1 && dueDay <= 31) {
+                dueDayLabel = `Every ${dueDay}`;
+
+                let targetYear = now.getFullYear();
+                let targetMonth = now.getMonth();
+
+                if (!isUpcoming && dueDay > now.getDate()) {
+                    targetMonth -= 1;
+                    if (targetMonth < 0) {
+                        targetMonth = 11;
+                        targetYear -= 1;
+                    }
+                }
+
+                const lastDayOfMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+                const safeDay = Math.min(dueDay, lastDayOfMonth);
+                latestDueDateObj = new Date(targetYear, targetMonth, safeDay);
+
+                dueDateFormatted = latestDueDateObj.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+            }
+
+            const isMultiMonthUnpaid =
+                computedMonths >= 2 ||
+                catLower.includes('2 months') ||
+                catLower.includes('2+') ||
+                catLower.includes('multi');
+
+            let reminderStatus = 'overdue na';
+            if (computedMonths >= 2) {
+                reminderStatus = `${computedMonths} months unpaid na`;
+            } else if (!rawCat || catLower === 'customers list' || catLower === 'overdue') {
+                reminderStatus = isMultiMonthUnpaid ? '2 months o higit pang overdue na' : 'overdue na';
+            } else if (isUpcoming) {
+                reminderStatus = 'malapit na ang due date';
+            } else if (catLower === 'due today' || catLower === 'due') {
+                reminderStatus = 'due na ngayon';
+            } else {
+                reminderStatus = `${rawCat.toLowerCase()} na`;
+            }
+
+            const modalCatLabel = computedMonths >= 2
+                ? `${computedMonths} Months Unpaid`
+                : (rawCat || 'Overdue');
+
+            document.getElementById('notif-modal-title').innerText = `Send Billing Reminder (${modalCatLabel})`;
+            document.getElementById('notif-recipient').value = `${sub.name} (${sub.contact}) - Acct: ${sub.id}`;
+            document.getElementById('notif-contact-raw').value = sub.contact;
+
+            const dateSent = now.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+
+            const currentMonthYear = now.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long'
+            });
+
+            let billingPeriodText = '';
+            if (sub.billingMonth || sub.last_billed_month) {
+                billingPeriodText = sub.billingMonth || sub.last_billed_month;
+            } else if (latestDueDateObj && computedMonths >= 2) {
+                const startDateObj = new Date(
+                    latestDueDateObj.getFullYear(),
+                    latestDueDateObj.getMonth() - (computedMonths - 1),
+                    1
+                );
+                const startMonthYear = startDateObj.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long'
+                });
+                const endMonthYear = latestDueDateObj.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long'
+                });
+                billingPeriodText = startMonthYear === endMonthYear
+                    ? endMonthYear
+                    : `${startMonthYear} – ${endMonthYear}`;
+            } else if (latestDueDateObj) {
+                billingPeriodText = latestDueDateObj.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long'
+                });
+            } else {
+                billingPeriodText = currentMonthYear;
+            }
+
+            // Ililista ang bawat petsa kapag 4+ months unpaid at may due_day; range lang kapag 2–3 months
+            let detailedDatesLine = '';
+            if (latestDueDateObj && computedMonths >= 4) {
+                const dueDatesArr = [];
+                for (let i = 0; i < computedMonths; i++) {
+                    const dObj = new Date(
+                        latestDueDateObj.getFullYear(),
+                        latestDueDateObj.getMonth() - i,
+                        1
+                    );
+                    const lastDay = new Date(dObj.getFullYear(), dObj.getMonth() + 1, 0).getDate();
+                    const safeD = Math.min(dueDay, lastDay);
+                    const exactDue = new Date(dObj.getFullYear(), dObj.getMonth(), safeD);
+                    dueDatesArr.push(exactDue.toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    }));
+                }
+                detailedDatesLine = `\n🗓️ Due Dates (${computedMonths} mos): ${dueDatesArr.join(', ')}`;
+            }
+
+            const balanceFormatted = balAmt.toLocaleString();
+            const dueLabelPrefix = isUpcoming ? 'Upcoming Due Date' : 'Latest Due Date';
+            const dueLine = dueDateFormatted
+                ? `\n📌 ${dueLabelPrefix}: ${dueDateFormatted} (${dueDayLabel})`
+                : '';
+
+            const multiMonthNote = isMultiMonthUnpaid
+                ? `\n\n⚠️ Paalala (2+ Months Unpaid): Dahil umabot na sa 2 buwan o higit pa ang hindi nababayarang balanse, maaaring ma-forfeit o ma-disconnect pansamantala ang linya at may kaukulang reconnection/settlement requirement bago maibalik ang serbisyo. Pakisuyo pong ma-settle agad o makipag-ugnayan sa amin.`
+                : '';
+
+            const msg =
+                `📅 Date Sent: ${dateSent}${dueLine}${detailedDatesLine}\n\n` +
+                `Hi ${sub.name}, pinapaalala po namin mula sa TacsFiber na ang inyong balanse na ₱${balanceFormatted} para sa billing period ng ${billingPeriodText} para sa inyong internet plan ay ${reminderStatus} po. Maraming salamat po!${multiMonthNote}\n\n` +
+                `GCash Name: Ronel Tacocong\n` +
+                `GCash Number: 0960 462 2951\n\n` +
+                `Magandang Araw!\n` +
+                `TacsFiber Management`;
+
+            document.getElementById('notif-message').value = msg;
+            document.getElementById('notification-modal').classList.remove('hidden');
+            document.getElementById('notification-modal').classList.add('flex');
+        }
 
         function closeNotificationModal() {
             document.getElementById('notification-modal').classList.remove('flex');
