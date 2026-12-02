@@ -2465,6 +2465,11 @@
       border: none !important;
       background: #ffffff !important;
     }
+    #bill-statement-printable [contenteditable="true"] {
+      outline: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+    }
     .no-print {
       display: none !important;
     }
@@ -2472,7 +2477,7 @@
 </style>
 
 <!-- INTERNET BILL STATEMENT MODAL -->
-<div id="bill-statement-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+<div id="bill-statement-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
   <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
     
     <!-- Top Modal Toolbar (Hidden when printing) -->
@@ -2485,6 +2490,10 @@
         <button type="button" onclick="window.print()" class="bg-red-800 hover:bg-red-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition flex items-center space-x-1.5">
           <i class="fa-solid fa-print"></i>
           <span>Print / Save PDF</span>
+        </button>
+        <button type="button" onclick="downloadStatementAsJpeg()" class="bg-blue-800 hover:bg-blue-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition flex items-center space-x-1.5">
+          <i class="fa-solid fa-image"></i>
+          <span>Save as JPEG</span>
         </button>
         <button type="button" onclick="closeBillStatementModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition">
           Close
@@ -2526,8 +2535,14 @@
         INTERNET BILL STATEMENT
       </div>
 
-      <!-- Billing Period -->
-      <div id="soa-billing-period" class="text-center text-xs sm:text-sm font-bold text-slate-800 mt-3 mb-5">
+      <!-- Billing Period (Editable) -->
+      <div
+        id="soa-billing-period"
+        contenteditable="true"
+        spellcheck="false"
+        title="Click to edit billing period"
+        class="text-center text-xs sm:text-sm font-bold text-slate-800 mt-3 mb-5 rounded-md px-2 py-1 hover:bg-amber-50 focus:bg-amber-50 focus:outline-2 focus:outline-red-800 cursor-text"
+      >
         November 01, 2026 - November 30, 2026
       </div>
 
@@ -2542,9 +2557,18 @@
 
         <div class="bg-white border border-slate-200 rounded-xl p-3.5 text-xs space-y-1">
           <div class="text-[10px] font-extrabold uppercase tracking-wider text-red-900 mb-1">INVOICE DETAILS:</div>
-          <div><span class="font-bold text-red-800">DUE DATE:</span> <span id="soa-due-date" class="font-bold text-slate-900">—</span></div>
-          <div><span class="font-bold text-red-800">INVOICE DATE:</span> <span id="soa-invoice-date" class="font-semibold text-slate-800">—</span></div>
-          <div><span class="font-bold text-red-800">INVOICE NO.:</span> <span id="soa-invoice-no" class="font-semibold text-slate-800">—</span></div>
+          <div>
+            <span class="font-bold text-red-800">DUE DATE:</span>
+            <span id="soa-due-date" contenteditable="true" spellcheck="false" title="Click to edit due date" class="font-bold text-slate-900 rounded px-1 hover:bg-amber-50 focus:bg-amber-50 focus:outline-2 focus:outline-red-800 cursor-text">—</span>
+          </div>
+          <div>
+            <span class="font-bold text-red-800">INVOICE DATE:</span>
+            <span id="soa-invoice-date" contenteditable="true" spellcheck="false" title="Click to edit invoice date" class="font-semibold text-slate-800 rounded px-1 hover:bg-amber-50 focus:bg-amber-50 focus:outline-2 focus:outline-red-800 cursor-text">—</span>
+          </div>
+          <div>
+            <span class="font-bold text-red-800">INVOICE NO.:</span>
+            <span id="soa-invoice-no" contenteditable="true" spellcheck="false" title="Click to edit invoice number" class="font-semibold text-slate-800 rounded px-1 hover:bg-amber-50 focus:bg-amber-50 focus:outline-2 focus:outline-red-800 cursor-text">—</span>
+          </div>
         </div>
       </div>
 
@@ -2587,8 +2611,14 @@
               <i class="fa-solid fa-wallet text-blue-700"></i>
               <span>G-Cash Account</span>
             </div>
-            <div><span class="text-slate-600">Account No.:</span> <span class="font-semibold text-slate-900">0960 462 2951</span></div>
-            <div><span class="text-slate-600">Account Name:</span> <span class="font-semibold text-slate-900">Ronel Tacocong</span></div>
+            <div>
+              <span class="text-slate-600">Account No.:</span>
+              <span id="soa-gcash-no" contenteditable="true" spellcheck="false" title="Click to edit G-Cash number" class="font-semibold text-slate-900 rounded px-1 hover:bg-amber-50 focus:bg-amber-50 focus:outline-2 focus:outline-red-800 cursor-text">0960 462 2951</span>
+            </div>
+            <div>
+              <span class="text-slate-600">Account Name:</span>
+              <span id="soa-gcash-name" contenteditable="true" spellcheck="false" title="Click to edit G-Cash name" class="font-semibold text-slate-900 rounded px-1 hover:bg-amber-50 focus:bg-amber-50 focus:outline-2 focus:outline-red-800 cursor-text">Ronel Tacocong</span>
+            </div>
           </div>
 
           <div class="space-y-1 sm:pl-1">
@@ -9369,15 +9399,27 @@ function formatPesoStatement(amount) {
   });
 }
 
+function getSubMonthlyPlan(sub) {
+  const raw = sub.monthly_plan !== undefined ? sub.monthly_plan : sub.monthlyPlan;
+  const num = Number(raw);
+  return Number.isFinite(num) && num > 0 ? num : 0;
+}
+
+function getSubDueDay(sub) {
+  const raw = sub.due_day !== undefined ? sub.due_day : sub.dueDay;
+  const parsed = parseInt(String(raw || '').replace(/\D/g, ''), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 19;
+}
+
 function getComputedDueDateString(sub) {
-  if (sub.cutoff_date) {
-    const d = new Date(sub.cutoff_date);
+  if (sub.cutoff_date || sub.cutoffDate) {
+    const d = new Date(sub.cutoff_date || sub.cutoffDate);
     if (!Number.isNaN(d.getTime())) {
       return d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
     }
   }
   const now = new Date();
-  const dueDay = Number(sub.due_day || 19);
+  const dueDay = getSubDueDay(sub);
   const dueDate = new Date(now.getFullYear(), now.getMonth(), dueDay);
   return dueDate.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
 }
@@ -9387,24 +9429,33 @@ function getBillingPeriodString(sub) {
   const start = new Date(now.getFullYear(), now.getMonth(), 1);
   const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
   const opts = { month: 'long', day: '2-digit', year: 'numeric' };
-  if (sub.last_billed_month) {
-    return `${sub.last_billed_month} (${start.toLocaleDateString('en-US', { month: 'short', day: '2-digit' })} - ${end.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })})`;
+  const lastBilled = sub.last_billed_month || sub.lastBilledMonth;
+  if (lastBilled) {
+    return `${lastBilled} (${start.toLocaleDateString('en-US', { month: 'short', day: '2-digit' })} - ${end.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })})`;
   }
   return `${start.toLocaleDateString('en-US', opts)} - ${end.toLocaleDateString('en-US', opts)}`;
 }
 
 function resolveSpeedPlan(sub) {
   if (sub.speed) return sub.speed;
-  const planPrice = Number(sub.monthly_plan || 0);
-  if (Array.isArray(window.plans) && window.plans.length > 0) {
-    const matched = window.plans.find(p => Number(p.price) === planPrice);
-    if (matched && matched.speed) return matched.speed;
+  const planPrice = getSubMonthlyPlan(sub);
+  const planList = Array.isArray(window.plans) && window.plans.length > 0
+    ? window.plans
+    : (typeof plans !== 'undefined' && Array.isArray(plans) ? plans : []);
+
+  if (planList.length > 0 && planPrice > 0) {
+    const matched = planList.find(p => Number(p.price !== undefined ? p.price : p.monthly_price) === planPrice);
+    if (matched) {
+      return matched.speed || matched.plan_name || matched.name || 'N/A';
+    }
   }
   return 'N/A';
 }
 
 function openBillStatementById(subscriberId) {
-  const list = Array.isArray(window.subscribers) ? window.subscribers : [];
+  const list = Array.isArray(window.subscribers) && window.subscribers.length > 0
+    ? window.subscribers
+    : (typeof subscribers !== 'undefined' && Array.isArray(subscribers) ? subscribers : []);
   const sub = list.find(s => String(s.id) === String(subscriberId));
   if (!sub) {
     alert('Hindi mahanap ang subscriber record para sa statement.');
@@ -9415,7 +9466,7 @@ function openBillStatementById(subscriberId) {
 
 function openBillStatementModal(sub) {
   const now = new Date();
-  const monthlyPlan = Number(sub.monthly_plan || 0);
+  const monthlyPlan = getSubMonthlyPlan(sub);
   const balanceDue = Number(sub.balance !== undefined ? sub.balance : monthlyPlan);
   const discountVal = Number(sub.discount || 0);
   const rowTotal = Math.max(0, monthlyPlan - discountVal);
@@ -9450,6 +9501,76 @@ function openBillStatementModal(sub) {
 
 function closeBillStatementModal() {
   document.getElementById('bill-statement-modal').classList.add('hidden');
+}
+
+function ensureHtml2CanvasLoaded() {
+  return new Promise((resolve, reject) => {
+    if (typeof html2canvas === 'function') {
+      resolve(html2canvas);
+      return;
+    }
+    const existing = document.querySelector('script[data-html2canvas="true"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(window.html2canvas));
+      existing.addEventListener('error', () => reject(new Error('Failed to load html2canvas')));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+    script.async = true;
+    script.dataset.html2canvas = 'true';
+    script.onload = () => {
+      if (typeof window.html2canvas === 'function') {
+        resolve(window.html2canvas);
+      } else {
+        reject(new Error('html2canvas unavailable after load'));
+      }
+    };
+    script.onerror = () => reject(new Error('Network error loading html2canvas'));
+    document.head.appendChild(script);
+  });
+}
+
+async function downloadStatementAsJpeg() {
+  const target = document.getElementById('bill-statement-printable');
+  if (!target) {
+    alert('Hindi mahanap ang #bill-statement-printable element.');
+    return;
+  }
+
+  const activeEl = document.activeElement;
+  if (activeEl && target.contains(activeEl) && typeof activeEl.blur === 'function') {
+    activeEl.blur();
+  }
+
+  try {
+    const renderCanvas = await ensureHtml2CanvasLoaded();
+    const canvas = await renderCanvas(target, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: '#ffffff',
+      logging: false
+    });
+
+    const acctNo = (document.getElementById('soa-account-no')?.textContent || 'SOA')
+      .trim()
+      .replace(/[^A-Za-z0-9_-]/g, '');
+    const custName = (document.getElementById('soa-customer-name')?.textContent || 'Customer')
+      .trim()
+      .replace(/\s+/g, '_')
+      .replace(/[^A-Za-z0-9_-]/g, '');
+
+    const link = document.createElement('a');
+    link.download = `SOA_${acctNo || 'Account'}_${custName || 'Subscriber'}.jpg`;
+    link.href = canvas.toDataURL('image/jpeg', 0.92);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  } catch (err) {
+    console.error('JPEG export error:', err);
+    alert('Hindi ma-generate ang JPEG nang direkta sa browser na ito. Puwede mong gamitin ang Print / Save PDF o Windows screenshot (Win + Shift + S).');
+  }
 }
   </script>
 </body>
