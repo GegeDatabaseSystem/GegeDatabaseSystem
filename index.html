@@ -9539,10 +9539,7 @@ function ensureHtml2CanvasLoaded() {
 
 async function downloadStatementAsJpeg() {
   const target = document.getElementById('bill-statement-printable');
-  if (!target) {
-    alert('Hindi mahanap ang #bill-statement-printable element.');
-    return;
-  }
+  if (!target) return;
 
   const activeEl = document.activeElement;
   if (activeEl && target.contains(activeEl) && typeof activeEl.blur === 'function') {
@@ -9558,93 +9555,91 @@ async function downloadStatementAsJpeg() {
     .replace(/[^A-Za-z0-9_-]/g, '');
 
   try {
-    // I-clone lamang ang statement card para hindi i-scan ang buong billing page
     const clone = target.cloneNode(true);
-    clone.querySelectorAll('[contenteditable]').forEach(el => {
-      el.removeAttribute('contenteditable');
-      el.style.outline = 'none';
-      el.style.background = 'transparent';
-    });
+
+    // Kopyahin ang computed styles sa bawat node para hindi umasa sa external CSS sa loob ng SVG
+    const copyComputedStyle = (src, dst) => {
+      const cs = window.getComputedStyle(src);
+      const props = [
+        'display', 'position', 'width', 'height', 'margin', 'padding',
+        'border', 'borderRadius', 'backgroundColor', 'color',
+        'fontFamily', 'fontSize', 'fontWeight', 'lineHeight',
+        'textAlign', 'letterSpacing', 'textTransform', 'boxShadow',
+        'gridTemplateColumns', 'gap', 'alignItems', 'justifyContent'
+      ];
+      props.forEach(prop => {
+        if (cs[prop]) {
+          dst.style[prop] = cs[prop];
+        }
+      });
+      if (dst.hasAttribute('contenteditable')) {
+        dst.removeAttribute('contenteditable');
+      }
+      dst.style.outline = 'none';
+
+      const srcChildren = Array.from(src.children);
+      const dstChildren = Array.from(dst.children);
+      for (let i = 0; i < srcChildren.length; i++) {
+        if (dstChildren[i]) {
+          copyComputedStyle(srcChildren[i], dstChildren[i]);
+        }
+      }
+    };
+
+    copyComputedStyle(target, clone);
 
     const rect = target.getBoundingClientRect();
     const width = Math.max(600, Math.round(rect.width || 672));
     const height = Math.max(700, Math.round(rect.height || 920));
 
-    // Kopyahin ang mga computed styles para hindi masira ang layout sa JPEG
+    clone.style.width = width + 'px';
+    clone.style.backgroundColor = '#ffffff';
+
     const wrapper = document.createElement('div');
     wrapper.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
     wrapper.style.width = width + 'px';
-    wrapper.style.background = '#ffffff';
-    wrapper.style.fontFamily = getComputedStyle(document.body).fontFamily || 'sans-serif';
+    wrapper.style.height = height + 'px';
+    wrapper.style.backgroundColor = '#ffffff';
     wrapper.appendChild(clone);
 
-    // Isama ang Tailwind / page style sheets para tama ang kulay at padding
-    let stylesText = '';
-    document.querySelectorAll('style').forEach(st => {
-      if (!st.textContent.includes('@media print')) {
-        stylesText += st.textContent + '\n';
-      }
-    });
+    const svgString = new XMLSerializer().serializeToString(wrapper);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%">${svgString}</foreignObject></svg>`;
 
-    const styleTag = document.createElement('style');
-    styleTag.textContent = `
-      ${stylesText}
-      * { box-sizing: border-box; }
-      body { margin: 0; background: #ffffff; }
-    `;
-    wrapper.insertBefore(styleTag, clone);
-
-    const serialized = new XMLSerializer().serializeToString(wrapper);
-    const svg = `
-      <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-        <foreignObject width="100%" height="100%">
-          ${serialized}
-        </foreignObject>
-      </svg>
-    `;
-
-    const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(svgBlob);
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
 
     const img = new Image();
-    img.decoding = 'async';
-
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Render timeout')), 6000);
+      const timer = setTimeout(() => reject(new Error('Timeout')), 5000);
       img.onload = () => {
         clearTimeout(timer);
         resolve();
       };
       img.onerror = () => {
         clearTimeout(timer);
-        reject(new Error('SVG image load failed'));
+        reject(new Error('SVG load error'));
       };
       img.src = url;
     });
 
     const canvas = document.createElement('canvas');
-    const scale = 1.5;
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
-
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.scale(scale, scale);
+    ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
 
     URL.revokeObjectURL(url);
 
-    const jpegUrl = canvas.toDataURL('image/jpeg', 0.9);
     const link = document.createElement('a');
     link.download = `SOA_${acctNo || 'Account'}_${custName || 'Subscriber'}.jpg`;
-    link.href = jpegUrl;
+    link.href = canvas.toDataURL('image/jpeg', 0.9);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   } catch (err) {
-    console.warn('Direct JPEG export fallback to print:', err);
-    alert('Mabagal o naka-block ang canvas export sa page na ito. Bubuksan ang Print dialog—puwede mong i-save bilang PDF o gamitin ang Win + Shift + S para sa JPEG.');
+    // Kung hindi pinapayagan ng browser ang canvas JPEG download, diretso sa Print/PDF nang walang alert pop-up
     window.print();
   }
 }
