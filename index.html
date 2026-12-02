@@ -2097,55 +2097,72 @@
     </div>
 
     <!-- EDIT CUSTOMER MODAL -->
-    <div id="edit-customer-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
-            <div class="flex justify-between items-center border-b pb-2">
-                <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-pen-to-square text-indigo-600 mr-1.5"></i>Edit Customer Details</h3>
-                <button onclick="closeEditCustomerModal()" class="cursor-pointer text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <form onsubmit="handleUpdateCustomer(event)" class="space-y-3">
-                <input type="hidden" id="edit-cust-id">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Name</label>
-                        <input type="text" id="edit-cust-name" required class="w-full border rounded-xl px-3 py-2 text-xs font-bold">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Barangay</label>
-                        <input type="text" id="edit-cust-barangay" required class="w-full border rounded-xl px-3 py-2 text-xs">
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Address</label>
-                        <input type="text" id="edit-cust-address" required class="w-full border rounded-xl px-3 py-2 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Contact</label>
-                        <input type="text" id="edit-cust-contact" required class="w-full border rounded-xl px-3 py-2 text-xs font-mono">
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Monthly Plan</label>
-                        <input type="number" step="0.01" id="edit-cust-monthly-plan" required class="w-full border rounded-xl px-3 py-2 text-xs font-bold">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Due Day</label>
-                        <input type="number" min="1" max="31" id="edit-cust-dueday" required class="w-full border rounded-xl px-3 py-2 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Balance</label>
-                        <input type="number" step="0.01" id="edit-cust-balance" required class="w-full border rounded-xl px-3 py-2 text-xs font-bold text-rose-600">
-                    </div>
-                </div>
-                <div class="flex space-x-2 pt-3 border-t">
-                    <button type="button" onclick="closeEditCustomerModal()" class="flex-1 py-2 text-xs font-bold bg-slate-100 rounded-xl cursor-pointer">Cancel</button>
-                    <button type="submit" class="flex-1 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl cursor-pointer">Save Changes</button>
-                </div>
-            </form>
+<div id="edit-customer-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+        <div class="flex justify-between items-center border-b pb-2">
+            <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-pen-to-square text-indigo-600 mr-1.5"></i>Edit Customer Details</h3>
+            <button onclick="closeEditCustomerModal()" class="cursor-pointer text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
         </div>
+        <form onsubmit="handleUpdateCustomer(event)" class="space-y-3">
+            <input type="hidden" id="edit-cust-id">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Name</label>
+                    <input type="text" id="edit-cust-name" required class="w-full border rounded-xl px-3 py-2 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Barangay</label>
+                    <input type="text" id="edit-cust-barangay" required class="w-full border rounded-xl px-3 py-2 text-xs">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Address</label>
+                    <input type="text" id="edit-cust-address" required class="w-full border rounded-xl px-3 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Contact</label>
+                    <input type="text" id="edit-cust-contact" required class="w-full border rounded-xl px-3 py-2 text-xs font-mono">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Monthly Plan</label>
+                    <input type="number" step="0.01" id="edit-cust-monthly-plan" required class="w-full border rounded-xl px-3 py-2 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Due Day</label>
+                    <input type="number" min="1" max="31" id="edit-cust-dueday" required class="w-full border rounded-xl px-3 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Balance</label>
+                    <input type="number" step="0.01" id="edit-cust-balance" required class="w-full border rounded-xl px-3 py-2 text-xs font-bold text-rose-600">
+                </div>
+            </div>
+
+            <!-- GRACE PERIOD (5 / 10 DAYS) & PROMISE TO PAY (CUSTOM DAYS) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Grace Period (After Due Date)</label>
+                    <select id="edit-cust-grace-days" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+                        <option value="5">5 Days</option>
+                        <option value="10">10 Days</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Promise to Pay (Custom Days)</label>
+                    <input type="number" id="edit-cust-ptp-days" min="1" max="60" placeholder="e.g. 5 (blank = none)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">
+                    <p id="edit-cust-ptp-info" class="text-[11px] text-slate-500 mt-1">Walang aktibong Promise to Pay</p>
+                </div>
+            </div>
+
+            <div class="flex space-x-2 pt-3 border-t">
+                <button type="button" onclick="closeEditCustomerModal()" class="flex-1 py-2 text-xs font-bold bg-slate-100 rounded-xl cursor-pointer">Cancel</button>
+                <button type="submit" class="flex-1 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl cursor-pointer">Save Changes</button>
+            </div>
+        </form>
     </div>
+</div>
 
     <!-- NOTIFICATION MODAL -->
     <div id="notification-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
@@ -5899,80 +5916,130 @@ function renderOutstandingBalanceOverview() {
         }
 
         function openEditCustomerModal(subId) {
-            const sub = subscribers.find(s => s.id === subId);
-            if(!sub) return;
+    const sub = subscribers.find(s => s.id === subId);
+    if (!sub) return;
 
-            const role = getActiveRole();
+    const role = getActiveRole();
 
-            document.getElementById('edit-cust-id').value = sub.id;
-            document.getElementById('edit-cust-name').value = sub.name;
-            document.getElementById('edit-cust-barangay').value = sub.barangay || 'Poblacion';
-            document.getElementById('edit-cust-address').value = sub.address || '';
-            document.getElementById('edit-cust-contact').value = sub.contact || '';
-            document.getElementById('edit-cust-monthly-plan').value = sub.monthlyPlan || 600;
-            document.getElementById('edit-cust-dueday').value = sub.dueDay || 19;
-            
-            const balInput = document.getElementById('edit-cust-balance');
-            balInput.value = sub.balance || 0;
+    document.getElementById('edit-cust-id').value = sub.id;
+    document.getElementById('edit-cust-name').value = sub.name;
+    document.getElementById('edit-cust-barangay').value = sub.barangay || 'Poblacion';
+    document.getElementById('edit-cust-address').value = sub.address || '';
+    document.getElementById('edit-cust-contact').value = sub.contact || '';
+    document.getElementById('edit-cust-monthly-plan').value = sub.monthlyPlan || 600;
+    document.getElementById('edit-cust-dueday').value = sub.dueDay || 19;
 
-            if(role === 'ASSISTANT_ADMIN') {
-                balInput.readOnly = true;
-                balInput.classList.add('bg-slate-200', 'cursor-not-allowed');
-            } else {
-                balInput.readOnly = false;
-                balInput.classList.remove('bg-slate-200', 'cursor-not-allowed');
-            }
+    // Bagong fields: Grace Period (5 o 10) at Custom PTP Days (kung may ganitong input IDs ka sa modal)
+    const graceInput = document.getElementById('edit-cust-grace-days');
+    const ptpDaysInput = document.getElementById('edit-cust-ptp-days');
+    const ptpInfoEl = document.getElementById('edit-cust-ptp-info');
 
-            document.getElementById('edit-customer-modal').classList.remove('hidden');
-            document.getElementById('edit-customer-modal').classList.add('flex');
+    if (graceInput) {
+        graceInput.value = (sub.grace_days === 10 || sub.graceDays === 10) ? '10' : '5';
+    }
+    if (ptpDaysInput) {
+        ptpDaysInput.value = sub.ptp_active && sub.ptp_days ? sub.ptp_days : '';
+    }
+    if (ptpInfoEl) {
+        ptpInfoEl.textContent = (sub.ptp_active && sub.ptp_date)
+            ? `Active Promise to Pay until: ${sub.ptp_date}`
+            : 'Walang aktibong Promise to Pay';
+    }
+
+    const balInput = document.getElementById('edit-cust-balance');
+    balInput.value = sub.balance || 0;
+
+    if (role === 'ASSISTANT_ADMIN') {
+        balInput.readOnly = true;
+        balInput.classList.add('bg-slate-200', 'cursor-not-allowed');
+    } else {
+        balInput.readOnly = false;
+        balInput.classList.remove('bg-slate-200', 'cursor-not-allowed');
+    }
+
+    document.getElementById('edit-customer-modal').classList.remove('hidden');
+    document.getElementById('edit-customer-modal').classList.add('flex');
+}
+
+function closeEditCustomerModal() {
+    document.getElementById('edit-customer-modal').classList.remove('flex');
+    document.getElementById('edit-customer-modal').classList.add('hidden');
+}
+
+async function handleUpdateCustomer(e) {
+    e.preventDefault();
+    const id = document.getElementById('edit-cust-id').value;
+    const role = getActiveRole();
+    const sub = subscribers.find(s => s.id === id);
+
+    const graceEl = document.getElementById('edit-cust-grace-days');
+    const ptpDaysEl = document.getElementById('edit-cust-ptp-days');
+
+    const graceDays = graceEl ? (parseInt(graceEl.value, 10) === 10 ? 10 : 5) : (sub?.grace_days || 5);
+    const rawPtpDays = ptpDaysEl ? parseInt(ptpDaysEl.value, 10) : NaN;
+
+    let ptpActive = false;
+    let ptpDays = null;
+    let ptpDate = null;
+
+    if (!isNaN(rawPtpDays) && rawPtpDays > 0) {
+        const targetDate = new Date();
+        targetDate.setDate(targetDate.getDate() + rawPtpDays);
+        ptpActive = true;
+        ptpDays = rawPtpDays;
+        ptpDate = targetDate.toISOString().slice(0, 10);
+    }
+
+    let updatedData = {
+        name: document.getElementById('edit-cust-name').value.trim(),
+        barangay: document.getElementById('edit-cust-barangay').value.trim(),
+        address: document.getElementById('edit-cust-address').value.trim(),
+        contact: document.getElementById('edit-cust-contact').value.trim(),
+        monthly_plan: parseFloat(document.getElementById('edit-cust-monthly-plan').value) || 600,
+        due_day: parseInt(document.getElementById('edit-cust-dueday').value, 10) || 19,
+        balance: role === 'ASSISTANT_ADMIN' ? (sub ? sub.balance : 0) : (parseFloat(document.getElementById('edit-cust-balance').value) || 0),
+        grace_days: graceDays,
+        ptp_active: ptpActive,
+        ptp_days: ptpDays,
+        ptp_date: ptpDate
+    };
+
+    if (ptpActive) {
+        updatedData.status = 'ACTIVE';
+    }
+
+    if (sub) {
+        sub.name = updatedData.name;
+        sub.barangay = updatedData.barangay;
+        sub.address = updatedData.address;
+        sub.contact = updatedData.contact;
+        sub.monthlyPlan = updatedData.monthly_plan;
+        sub.dueDay = updatedData.due_day;
+        sub.balance = updatedData.balance;
+        sub.grace_days = updatedData.grace_days;
+        sub.ptp_active = updatedData.ptp_active;
+        sub.ptp_days = updatedData.ptp_days;
+        sub.ptp_date = updatedData.ptp_date;
+        if (ptpActive) {
+            sub.status = 'ACTIVE';
         }
+    }
 
-        function closeEditCustomerModal() {
-            document.getElementById('edit-customer-modal').classList.remove('flex');
-            document.getElementById('edit-customer-modal').classList.add('hidden');
+    try {
+        const sb = getSupabase();
+        if (sb) {
+            const { error } = await sb.from('subscribers').update(updatedData).eq('id', id);
+            if (error) throw error;
         }
+    } catch (err) {
+        alert("Error sa pag-update sa Supabase: " + err.message);
+        return;
+    }
 
-        async function handleUpdateCustomer(e) {
-            e.preventDefault();
-            const id = document.getElementById('edit-cust-id').value;
-            const role = getActiveRole();
-            const sub = subscribers.find(s => s.id === id);
-
-            let updatedData = {
-                name: document.getElementById('edit-cust-name').value.trim(),
-                barangay: document.getElementById('edit-cust-barangay').value.trim(),
-                address: document.getElementById('edit-cust-address').value.trim(),
-                contact: document.getElementById('edit-cust-contact').value.trim(),
-                monthly_plan: parseFloat(document.getElementById('edit-cust-monthly-plan').value) || 600,
-                due_day: parseInt(document.getElementById('edit-cust-dueday').value, 10) || 19,
-                balance: role === 'ASSISTANT_ADMIN' ? (sub ? sub.balance : 0) : (parseFloat(document.getElementById('edit-cust-balance').value) || 0)
-            };
-
-            if(sub) {
-                sub.name = updatedData.name;
-                sub.barangay = updatedData.barangay;
-                sub.address = updatedData.address;
-                sub.contact = updatedData.contact;
-                sub.monthlyPlan = updatedData.monthly_plan;
-                sub.dueDay = updatedData.due_day;
-                sub.balance = updatedData.balance;
-            }
-
-            try {
-                const sb = getSupabase();
-                if(sb) {
-                    const { error } = await sb.from('subscribers').update(updatedData).eq('id', id);
-                    if(error) throw error;
-                }
-            } catch(err) {
-                alert("Error sa pag-update sa Supabase: " + err.message);
-                return;
-            }
-
-            closeEditCustomerModal();
-            refreshAllViewsUIOnly();
-            alert(`Matagumpay na na-update ang kustomer sa Supabase!`);
-        }
+    closeEditCustomerModal();
+    refreshAllViewsUIOnly();
+    alert(`Matagumpay na na-update ang kustomer sa Supabase!`);
+}
 
         function setCollectionStatusFilter(status) {
             currentCollectionStatusTab = status;
