@@ -2443,6 +2443,180 @@
         </div>
     </div>
     
+<!-- PRINT & STATEMENT STYLES -->
+<style>
+  @media print {
+    body * {
+      visibility: hidden !important;
+    }
+    #bill-statement-printable,
+    #bill-statement-printable * {
+      visibility: visible !important;
+    }
+    #bill-statement-printable {
+      position: fixed !important;
+      left: 0 !important;
+      top: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      padding: 16px 24px !important;
+      box-shadow: none !important;
+      border: none !important;
+      background: #ffffff !important;
+    }
+    .no-print {
+      display: none !important;
+    }
+  }
+</style>
+
+<!-- INTERNET BILL STATEMENT MODAL -->
+<div id="bill-statement-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+  <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
+    
+    <!-- Top Modal Toolbar (Hidden when printing) -->
+    <div class="no-print flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-100 border-b border-slate-200">
+      <div class="flex items-center space-x-2">
+        <span class="text-xs font-bold text-slate-700">Internet Bill Statement Preview</span>
+        <span id="soa-account-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800"></span>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button type="button" onclick="window.print()" class="bg-red-800 hover:bg-red-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition flex items-center space-x-1.5">
+          <i class="fa-solid fa-print"></i>
+          <span>Print / Save PDF</span>
+        </button>
+        <button type="button" onclick="closeBillStatementModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition">
+          Close
+        </button>
+      </div>
+    </div>
+
+    <!-- Printable Statement Sheet -->
+    <div id="bill-statement-printable" class="p-6 sm:p-8 bg-white text-slate-900">
+      
+      <!-- Brand Header -->
+      <div class="text-center mb-4">
+        <div class="inline-flex flex-col items-center">
+          <div class="flex items-center justify-center space-x-2 px-4 py-1">
+            <span class="h-1 w-10 bg-blue-700 rounded-full"></span>
+            <span class="text-2xl sm:text-3xl font-black tracking-tight">
+              <span class="text-red-700">TACS</span><span class="text-blue-800">FIBER</span>
+            </span>
+            <span class="h-1 w-10 bg-red-700 rounded-full"></span>
+          </div>
+          <div class="bg-blue-900 text-white text-[9px] font-bold tracking-widest uppercase px-3 py-0.5 rounded-xs mt-0.5">
+            INTERNET PROVIDER WIRED INTERNET SERVICES
+          </div>
+        </div>
+
+        <h2 class="text-base sm:text-lg font-extrabold tracking-wide text-slate-900 uppercase mt-3">
+          PURE INTERNET FIBER CONNECTION
+        </h2>
+        <p class="text-[10px] font-semibold tracking-wider text-slate-600 uppercase mt-0.5">
+          FAST TECH-SUPPORT | FAST PROCESSING | FAST INSTALLATION
+        </p>
+        <p class="text-[10px] font-semibold tracking-wider text-slate-600 uppercase">
+          WE INSTALLED INTERNET CONNECTION TO MOUNTAIN BARANGAYS
+        </p>
+      </div>
+
+      <!-- Statement Title Banner -->
+      <div class="bg-red-900 text-white text-center py-2.5 px-4 rounded-full font-extrabold text-xs sm:text-sm tracking-widest uppercase shadow-xs">
+        INTERNET BILL STATEMENT
+      </div>
+
+      <!-- Billing Period -->
+      <div id="soa-billing-period" class="text-center text-xs sm:text-sm font-bold text-slate-800 mt-3 mb-5">
+        November 01, 2026 - November 30, 2026
+      </div>
+
+      <!-- Bill To & Invoice Details -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-1">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-red-900 mb-1">BILL TO:</div>
+          <div><span class="font-bold text-slate-700">Name:</span> <span id="soa-customer-name" class="font-semibold text-slate-900">—</span></div>
+          <div><span class="font-bold text-slate-700">Account No.:</span> <span id="soa-account-no" class="font-semibold text-slate-900">—</span></div>
+          <div><span class="font-bold text-slate-700">Address:</span> <span id="soa-customer-address" class="text-slate-800">—</span></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 text-xs space-y-1">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-red-900 mb-1">INVOICE DETAILS:</div>
+          <div><span class="font-bold text-red-800">DUE DATE:</span> <span id="soa-due-date" class="font-bold text-slate-900">—</span></div>
+          <div><span class="font-bold text-red-800">INVOICE DATE:</span> <span id="soa-invoice-date" class="font-semibold text-slate-800">—</span></div>
+          <div><span class="font-bold text-red-800">INVOICE NO.:</span> <span id="soa-invoice-no" class="font-semibold text-slate-800">—</span></div>
+        </div>
+      </div>
+
+      <!-- Plan Breakdown Table -->
+      <div class="border border-slate-200 rounded-xl overflow-hidden mb-5">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-red-900 text-white">
+              <th class="py-2.5 px-3 font-bold">Monthly Plan</th>
+              <th class="py-2.5 px-3 font-bold">Speed Plan</th>
+              <th class="py-2.5 px-3 font-bold">Discount</th>
+              <th class="py-2.5 px-3 font-bold text-right">TOTAL</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="bg-slate-50/70 text-slate-900 font-semibold">
+              <td id="soa-monthly-plan" class="py-3 px-3">₱0.00</td>
+              <td id="soa-speed-plan" class="py-3 px-3">N/A</td>
+              <td id="soa-discount" class="py-3 px-3">NA</td>
+              <td id="soa-row-total" class="py-3 px-3 text-right font-bold">₱0.00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Total Amount Due Box -->
+      <div class="flex justify-end mb-6">
+        <div class="bg-red-900 text-white rounded-xl px-5 py-3 flex items-center space-x-4 shadow-xs">
+          <span class="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase">TOTAL AMOUNT DUE</span>
+          <span id="soa-total-due" class="text-lg sm:text-xl font-black">₱0.00</span>
+        </div>
+      </div>
+
+      <!-- Payment Details -->
+      <div class="mb-5">
+        <div class="text-[11px] font-extrabold uppercase tracking-wider text-red-900 mb-2">PAYMENT DETAILS</div>
+        <div class="border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-white">
+          <div class="space-y-1 sm:border-r sm:border-slate-200 sm:pr-4">
+            <div class="font-bold text-slate-900 flex items-center space-x-1.5">
+              <i class="fa-solid fa-wallet text-blue-700"></i>
+              <span>G-Cash Account</span>
+            </div>
+            <div><span class="text-slate-600">Account No.:</span> <span class="font-semibold text-slate-900">0960 462 2951</span></div>
+            <div><span class="text-slate-600">Account Name:</span> <span class="font-semibold text-slate-900">Ronel Tacocong</span></div>
+          </div>
+
+          <div class="space-y-1 sm:pl-1">
+            <div class="font-bold text-slate-900 flex items-center space-x-1.5">
+              <i class="fa-solid fa-building-columns text-blue-900"></i>
+              <span>Bank Account</span>
+            </div>
+            <div><span class="text-slate-600">Bank Name:</span> <span class="font-semibold text-slate-900">BDO</span></div>
+            <div><span class="text-slate-600">Account No.:</span> <span class="font-semibold text-slate-900">008510119649</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-2 border-t border-slate-100">
+        <div class="text-xs font-bold text-red-800">
+          Thank You For Choosing Our Services!
+        </div>
+        <div class="text-[10px] text-slate-600 sm:text-right max-w-xs">
+          <div class="font-bold text-slate-800">Terms and Conditions</div>
+          <div>To avoid internet service interruption please pay your bill on or before the due date.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>    
+    
 <!-- SYSTEM CORE SCRIPT -->
     <script>
         const SUPABASE_URL = 'https://yikydaatnoknjfiuavtx.supabase.co';
@@ -5302,6 +5476,8 @@ async function handleCustomerComplain(customerAccountNo, customerName, customerC
         return;
     }
 
+    window.subscribers = subscribers || [];
+
     const search = document.getElementById('cust-list-search') ? document.getElementById('cust-list-search').value.toLowerCase().trim() : '';
     const brgyFilter = document.getElementById('masterBrgyFilter') ? document.getElementById('masterBrgyFilter').value : 'ALL';
     const dueDateFilter = document.getElementById('masterDueDateFilter') ? document.getElementById('masterDueDateFilter').value : 'ALL';
@@ -5366,6 +5542,9 @@ async function handleCustomerComplain(customerAccountNo, customerName, customerC
                     </div>
 
                     <div class="flex flex-wrap gap-1.5 pt-1 justify-end">
+                        <button type="button" onclick="openBillStatementById('${s.id}')" class="bg-red-900 hover:bg-red-800 text-white px-2.5 py-1 rounded text-xs font-bold cursor-pointer" title="Internet Bill Statement">
+                            <i class="fa-solid fa-file-invoice-dollar mr-1"></i>Statement
+                        </button>
                         <button onclick="openAssignModal('${s.id}')" class="px-2.5 py-1 rounded text-xs font-bold ${assignedCol !== 'Unassigned' ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600'}">
                             <i class="fa-solid fa-user-tag mr-1"></i>${assignedCol}
                         </button>
@@ -5408,6 +5587,9 @@ async function handleCustomerComplain(customerAccountNo, customerName, customerC
                     </button>
                 </td>
                 <td class="py-3 px-3 text-right space-x-1">
+                    <button type="button" onclick="openBillStatementById('${s.id}')" class="bg-red-900 hover:bg-red-800 text-white px-2 py-1 rounded text-xs font-bold cursor-pointer transition" title="Internet Bill Statement">
+                        <i class="fa-solid fa-file-invoice-dollar"></i>
+                    </button>
                     <button onclick="handleCustomerComplain('${s.id}', '${s.name}', '${s.contact || ''}', '${s.barangay || ''}')" class="bg-purple-600 text-white p-2 rounded-lg hover:bg-purple-700 transition" title="Add Complain">
                         <i class="fa-solid fa-screwdriver-wrench"></i>
                     </button>
@@ -9179,6 +9361,96 @@ document.addEventListener('DOMContentLoaded', () => {
     if (endDateInput) endDateInput.addEventListener('change', syncAttendanceToPayroll);
 });
 
+function formatPesoStatement(amount) {
+  const num = Number(amount || 0);
+  return '₱' + num.toLocaleString('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function getComputedDueDateString(sub) {
+  if (sub.cutoff_date) {
+    const d = new Date(sub.cutoff_date);
+    if (!Number.isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+    }
+  }
+  const now = new Date();
+  const dueDay = Number(sub.due_day || 19);
+  const dueDate = new Date(now.getFullYear(), now.getMonth(), dueDay);
+  return dueDate.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+}
+
+function getBillingPeriodString(sub) {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), 1);
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const opts = { month: 'long', day: '2-digit', year: 'numeric' };
+  if (sub.last_billed_month) {
+    return `${sub.last_billed_month} (${start.toLocaleDateString('en-US', { month: 'short', day: '2-digit' })} - ${end.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })})`;
+  }
+  return `${start.toLocaleDateString('en-US', opts)} - ${end.toLocaleDateString('en-US', opts)}`;
+}
+
+function resolveSpeedPlan(sub) {
+  if (sub.speed) return sub.speed;
+  const planPrice = Number(sub.monthly_plan || 0);
+  if (Array.isArray(window.plans) && window.plans.length > 0) {
+    const matched = window.plans.find(p => Number(p.price) === planPrice);
+    if (matched && matched.speed) return matched.speed;
+  }
+  return 'N/A';
+}
+
+function openBillStatementById(subscriberId) {
+  const list = Array.isArray(window.subscribers) ? window.subscribers : [];
+  const sub = list.find(s => String(s.id) === String(subscriberId));
+  if (!sub) {
+    alert('Hindi mahanap ang subscriber record para sa statement.');
+    return;
+  }
+  openBillStatementModal(sub);
+}
+
+function openBillStatementModal(sub) {
+  const now = new Date();
+  const monthlyPlan = Number(sub.monthly_plan || 0);
+  const balanceDue = Number(sub.balance !== undefined ? sub.balance : monthlyPlan);
+  const discountVal = Number(sub.discount || 0);
+  const rowTotal = Math.max(0, monthlyPlan - discountVal);
+
+  const fullAddress = [sub.address, sub.barangay]
+    .filter(part => part && String(part).trim() !== '' && String(part).trim().toUpperCase() !== 'N/A')
+    .join(', ');
+
+  document.getElementById('soa-account-badge').textContent = sub.id || 'N/A';
+  document.getElementById('soa-billing-period').textContent = getBillingPeriodString(sub);
+
+  document.getElementById('soa-customer-name').textContent = sub.name || '—';
+  document.getElementById('soa-account-no').textContent = sub.id || '—';
+  document.getElementById('soa-customer-address').textContent = fullAddress || '—';
+
+  document.getElementById('soa-due-date').textContent = getComputedDueDateString(sub);
+  document.getElementById('soa-invoice-date').textContent = now.toLocaleDateString('en-US', {
+    month: '2-digit',
+    day: '2-digit',
+    year: 'numeric'
+  });
+  document.getElementById('soa-invoice-no').textContent = String(sub.id || '000001').replace(/[^A-Za-z0-9-]/g, '');
+
+  document.getElementById('soa-monthly-plan').textContent = formatPesoStatement(monthlyPlan);
+  document.getElementById('soa-speed-plan').textContent = resolveSpeedPlan(sub);
+  document.getElementById('soa-discount').textContent = discountVal > 0 ? formatPesoStatement(discountVal) : 'NA';
+  document.getElementById('soa-row-total').textContent = formatPesoStatement(rowTotal);
+  document.getElementById('soa-total-due').textContent = formatPesoStatement(balanceDue);
+
+  document.getElementById('bill-statement-modal').classList.remove('hidden');
+}
+
+function closeBillStatementModal() {
+  document.getElementById('bill-statement-modal').classList.add('hidden');
+}
   </script>
 </body>
 </html>
