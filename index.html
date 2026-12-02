@@ -2586,7 +2586,13 @@
           <tbody>
             <tr class="bg-slate-50/70 text-slate-900 font-semibold">
               <td id="soa-monthly-plan" class="py-3 px-3">₱0.00</td>
-              <td id="soa-speed-plan" class="py-3 px-3">N/A</td>
+              <td
+                id="soa-speed-plan"
+                contenteditable="true"
+                spellcheck="false"
+                title="Click to edit speed plan"
+                class="py-3 px-3 rounded hover:bg-amber-50 focus:bg-amber-50 focus:outline-2 focus:outline-red-800 cursor-text"
+              >N/A</td>
               <td id="soa-discount" class="py-3 px-3">NA</td>
               <td id="soa-row-total" class="py-3 px-3 text-right font-bold">₱0.00</td>
             </tr>
@@ -9543,33 +9549,103 @@ async function downloadStatementAsJpeg() {
     activeEl.blur();
   }
 
+  const acctNo = (document.getElementById('soa-account-no')?.textContent || 'SOA')
+    .trim()
+    .replace(/[^A-Za-z0-9_-]/g, '');
+  const custName = (document.getElementById('soa-customer-name')?.textContent || 'Customer')
+    .trim()
+    .replace(/\s+/g, '_')
+    .replace(/[^A-Za-z0-9_-]/g, '');
+
   try {
-    const renderCanvas = await ensureHtml2CanvasLoaded();
-    const canvas = await renderCanvas(target, {
-      scale: 2,
-      useCORS: true,
-      allowTaint: false,
-      backgroundColor: '#ffffff',
-      logging: false
+    // I-clone lamang ang statement card para hindi i-scan ang buong billing page
+    const clone = target.cloneNode(true);
+    clone.querySelectorAll('[contenteditable]').forEach(el => {
+      el.removeAttribute('contenteditable');
+      el.style.outline = 'none';
+      el.style.background = 'transparent';
     });
 
-    const acctNo = (document.getElementById('soa-account-no')?.textContent || 'SOA')
-      .trim()
-      .replace(/[^A-Za-z0-9_-]/g, '');
-    const custName = (document.getElementById('soa-customer-name')?.textContent || 'Customer')
-      .trim()
-      .replace(/\s+/g, '_')
-      .replace(/[^A-Za-z0-9_-]/g, '');
+    const rect = target.getBoundingClientRect();
+    const width = Math.max(600, Math.round(rect.width || 672));
+    const height = Math.max(700, Math.round(rect.height || 920));
 
+    // Kopyahin ang mga computed styles para hindi masira ang layout sa JPEG
+    const wrapper = document.createElement('div');
+    wrapper.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+    wrapper.style.width = width + 'px';
+    wrapper.style.background = '#ffffff';
+    wrapper.style.fontFamily = getComputedStyle(document.body).fontFamily || 'sans-serif';
+    wrapper.appendChild(clone);
+
+    // Isama ang Tailwind / page style sheets para tama ang kulay at padding
+    let stylesText = '';
+    document.querySelectorAll('style').forEach(st => {
+      if (!st.textContent.includes('@media print')) {
+        stylesText += st.textContent + '\n';
+      }
+    });
+
+    const styleTag = document.createElement('style');
+    styleTag.textContent = `
+      ${stylesText}
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #ffffff; }
+    `;
+    wrapper.insertBefore(styleTag, clone);
+
+    const serialized = new XMLSerializer().serializeToString(wrapper);
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+        <foreignObject width="100%" height="100%">
+          ${serialized}
+        </foreignObject>
+      </svg>
+    `;
+
+    const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+
+    const img = new Image();
+    img.decoding = 'async';
+
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Render timeout')), 6000);
+      img.onload = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      img.onerror = () => {
+        clearTimeout(timer);
+        reject(new Error('SVG image load failed'));
+      };
+      img.src = url;
+    });
+
+    const canvas = document.createElement('canvas');
+    const scale = 1.5;
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, 0, 0, width, height);
+
+    URL.revokeObjectURL(url);
+
+    const jpegUrl = canvas.toDataURL('image/jpeg', 0.9);
     const link = document.createElement('a');
     link.download = `SOA_${acctNo || 'Account'}_${custName || 'Subscriber'}.jpg`;
-    link.href = canvas.toDataURL('image/jpeg', 0.92);
+    link.href = jpegUrl;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   } catch (err) {
-    console.error('JPEG export error:', err);
-    alert('Hindi ma-generate ang JPEG nang direkta sa browser na ito. Puwede mong gamitin ang Print / Save PDF o Windows screenshot (Win + Shift + S).');
+    console.warn('Direct JPEG export fallback to print:', err);
+    alert('Mabagal o naka-block ang canvas export sa page na ito. Bubuksan ang Print dialog—puwede mong i-save bilang PDF o gamitin ang Win + Shift + S para sa JPEG.');
+    window.print();
   }
 }
   </script>
