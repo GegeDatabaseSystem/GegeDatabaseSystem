@@ -1311,12 +1311,16 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-                <div class="flex items-center space-x-1 bg-amber-50 p-1 rounded-xl border border-amber-200">
-                    <button id="btn-status-unpaid" onclick="setCollectionStatusFilter('UNPAID')" class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-amber-600 text-white shadow-sm">
-                        <i class="fa-solid fa-clock-rotate-left mr-1"></i>To Collect (Unpaid)
+                <div id="collection-status-tab-wrapper" class="flex items-center space-x-1 bg-amber-50 p-1 rounded-xl border border-amber-200 transition-colors">
+                    <button id="btn-status-unpaid" type="button" onclick="setCollectionStatusFilter('UNPAID')" aria-pressed="true" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-amber-600 text-white shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        <span>To Collect (Unpaid)</span>
+                        <span id="count-status-unpaid" class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/20 text-white">0</span>
                     </button>
-                    <button id="btn-status-paid" onclick="setCollectionStatusFilter('PAID')" class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
-                        <i class="fa-solid fa-circle-check mr-1 text-emerald-600"></i>Paid / Settled
+                    <button id="btn-status-paid" type="button" onclick="setCollectionStatusFilter('PAID')" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                        <i id="icon-status-paid" class="fa-solid fa-circle-check text-emerald-600"></i>
+                        <span>Paid / Settled</span>
+                        <span id="count-status-paid" class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">0</span>
                     </button>
                 </div>
 
@@ -1330,7 +1334,7 @@
                 <input type="text" id="collection-list-search" oninput="renderCollectionListTable()" placeholder="Search name..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs w-full sm:w-44 shadow-sm">
 
                 <!-- Export Notepad (.txt) Button -->
-                <button onclick="exportCollectionListNotepad()" class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow cursor-pointer transition flex items-center space-x-1.5">
+                <button type="button" onclick="exportCollectionListNotepad()" class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow cursor-pointer transition flex items-center space-x-1.5">
                     <i class="fa-solid fa-file-arrow-down"></i>
                     <span>Export Notepad (.txt)</span>
                 </button>
@@ -6255,17 +6259,68 @@ async function handleUpdateCustomer(e) {
     alert(`Matagumpay na na-update ang kustomer sa Supabase!`);
 }
 
-        function setCollectionStatusFilter(status) {
-            currentCollectionStatusTab = status;
-            renderCollectionListTable();
+        function updateCollectionTabCounts(baseList) {
+    const unpaidEl = document.getElementById('count-status-unpaid');
+    const paidEl = document.getElementById('count-status-paid');
+    const items = Array.isArray(baseList) ? baseList : [];
+
+    const unpaidCount = items.filter(s => (Number(s.balance) || 0) > 0).length;
+    const paidCount = items.filter(s => (Number(s.balance) || 0) <= 0).length;
+
+    if (unpaidEl) unpaidEl.textContent = unpaidCount.toLocaleString();
+    if (paidEl) paidEl.textContent = paidCount.toLocaleString();
+}
+
+function syncCollectionStatusTabUI(status) {
+    const activeStatus = (status || 'UNPAID').toUpperCase();
+    const isPaid = activeStatus === 'PAID';
+
+    const wrapper = document.getElementById('collection-status-tab-wrapper');
+    const btnUnpaid = document.getElementById('btn-status-unpaid');
+    const btnPaid = document.getElementById('btn-status-paid');
+    const iconPaid = document.getElementById('icon-status-paid');
+    const countUnpaid = document.getElementById('count-status-unpaid');
+    const countPaid = document.getElementById('count-status-paid');
+
+    if (wrapper) {
+        wrapper.className = isPaid
+            ? 'flex items-center space-x-1 bg-emerald-50 p-1 rounded-xl border border-emerald-200 transition-colors'
+            : 'flex items-center space-x-1 bg-amber-50 p-1 rounded-xl border border-amber-200 transition-colors';
+    }
+
+    if (btnUnpaid && btnPaid) {
+        btnUnpaid.setAttribute('aria-pressed', String(!isPaid));
+        btnPaid.setAttribute('aria-pressed', String(isPaid));
+
+        if (isPaid) {
+            btnUnpaid.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+            btnPaid.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-emerald-600 text-white shadow-sm flex items-center gap-1.5';
+            if (iconPaid) iconPaid.className = 'fa-solid fa-circle-check text-white';
+            if (countUnpaid) countUnpaid.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800';
+            if (countPaid) countPaid.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/20 text-white';
+        } else {
+            btnUnpaid.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-amber-600 text-white shadow-sm flex items-center gap-1.5';
+            btnPaid.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+            if (iconPaid) iconPaid.className = 'fa-solid fa-circle-check text-emerald-600';
+            if (countUnpaid) countUnpaid.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/20 text-white';
+            if (countPaid) countPaid.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800';
         }
+    }
+}
+
+function setCollectionStatusFilter(status) {
+    window.currentCollectionStatusTab = status;
+    currentCollectionStatusTab = status;
+    syncCollectionStatusTabUI(status);
+    renderCollectionListTable();
+}
 
 function renderAlertTableRows(tbodyId, list, category) {
     const tbody = document.getElementById(tbodyId);
-    if(!tbody) return;
+    if (!tbody) return;
     tbody.innerHTML = '';
 
-    if(list.length === 0) {
+    if (list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-slate-400 font-medium">Walang kustomer sa kategoryang ito.</td></tr>`;
         return;
     }
@@ -6282,17 +6337,17 @@ function renderAlertTableRows(tbodyId, list, category) {
                 <td class="py-2.5 px-3 font-bold">Day ${s.dueDay || 19}</td>
                 <td class="py-2.5 px-3 font-bold text-rose-600">₱${currentBalance.toLocaleString()}</td>
                 <td class="py-2.5 px-3 text-center">
-                    <button onclick="openAssignModal('${s.id}')" class="px-2 py-1 rounded text-xs font-bold ${assignedCol !== 'Unassigned' ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600'} cursor-pointer">
+                    <button type="button" onclick="openAssignModal('${s.id}')" class="px-2 py-1 rounded text-xs font-bold ${assignedCol !== 'Unassigned' ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600'} cursor-pointer">
                         ${assignedCol}
                     </button>
                 </td>
                 <td class="py-2.5 px-3 text-right space-x-1">
                     <!-- ⭐ TAMA NA ANG TAWAG DITO: openPaymentModal at TITLE NA COLLECT ⭐ -->
-                    <button onclick="openPaymentModal('${s.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-xs font-bold shadow cursor-pointer" title="Collect">
+                    <button type="button" onclick="openPaymentModal('${s.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-xs font-bold shadow cursor-pointer" title="Collect">
                         <i class="fa-solid fa-peso-sign mr-1"></i>Pay
                     </button>
 
-                    <button onclick="openNotificationModal('${s.id}', '${category}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg text-xs font-bold shadow cursor-pointer" title="Send Notification">
+                    <button type="button" onclick="openNotificationModal('${s.id}', '${category}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg text-xs font-bold shadow cursor-pointer" title="Send Notification">
                         <i class="fa-solid fa-paper-plane mr-1"></i>Notify
                     </button>
                 </td>
@@ -6301,32 +6356,45 @@ function renderAlertTableRows(tbodyId, list, category) {
     }).join('');
 }
 
-        function renderCollectionListTable() {
+function renderCollectionListTable() {
+    if (typeof currentCollectionStatusTab === 'undefined') {
+        window.currentCollectionStatusTab = 'UNPAID';
+        currentCollectionStatusTab = 'UNPAID';
+    }
+
+    syncCollectionStatusTabUI(currentCollectionStatusTab);
+
     const tbody = document.getElementById('collection-list-table-body');
     const mobileContainer = document.getElementById('collection-list-mobile-container');
-    
-    if (!tbody) return;
-    tbody.innerHTML = '';
-    if (mobileContainer) mobileContainer.innerHTML = '';
 
     const currentUser = getActiveUser();
     const currentRole = getActiveRole();
     const brgyFilter = document.getElementById('barangayFilter') ? document.getElementById('barangayFilter').value : 'ALL';
-    const search = document.getElementById('collection-list-search') ? document.getElementById('collection-list-search').value.toLowerCase() : '';
+    const search = document.getElementById('collection-list-search') ? document.getElementById('collection-list-search').value.toLowerCase().trim() : '';
 
-    let list = subscribers;
+    let scopedList = Array.isArray(subscribers) ? subscribers : [];
     if (currentRole === 'COLLECTOR') {
-        list = subscribers.filter(s => (s.assignedCollector || '').toLowerCase() === currentUser.toLowerCase());
+        scopedList = scopedList.filter(s => (s.assignedCollector || '').toLowerCase() === (currentUser || '').toLowerCase());
+    }
+    if (brgyFilter !== 'ALL') {
+        scopedList = scopedList.filter(s => (s.barangay || 'Poblacion') === brgyFilter);
+    }
+    if (search) {
+        scopedList = scopedList.filter(s => (s.name || '').toLowerCase().includes(search));
     }
 
+    updateCollectionTabCounts(scopedList);
+
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    if (mobileContainer) mobileContainer.innerHTML = '';
+
+    let list = scopedList;
     if (currentCollectionStatusTab === 'UNPAID') {
-        list = list.filter(s => (s.balance || 0) > 0);
+        list = list.filter(s => (Number(s.balance) || 0) > 0);
     } else {
-        list = list.filter(s => (s.balance || 0) <= 0);
+        list = list.filter(s => (Number(s.balance) || 0) <= 0);
     }
-
-    if (brgyFilter !== 'ALL') list = list.filter(s => (s.barangay || 'Poblacion') === brgyFilter);
-    if (search) list = list.filter(s => s.name.toLowerCase().includes(search));
 
     if (list.length === 0) {
         const emptyMsg = `<div class="text-center py-6 text-slate-400 font-medium">Walang kustomer sa status na ito.</div>`;
@@ -6339,7 +6407,8 @@ function renderAlertTableRows(tbodyId, list, category) {
 
     // 1. DESKTOP TABLE VIEW (Mananatili para sa Computer/PC)
     tbody.innerHTML = filteredList.map(s => {
-        const isPaid = (s.balance || 0) <= 0;
+        const balanceVal = Number(s.balance) || 0;
+        const isPaid = balanceVal <= 0;
         return `
             <tr class="hover:bg-amber-50/50 border-b">
                 <td class="py-3 px-3 font-mono font-bold text-amber-700">${s.id}</td>
@@ -6350,12 +6419,12 @@ function renderAlertTableRows(tbodyId, list, category) {
                 <td class="py-3 px-3 font-bold">Day ${s.dueDay || 19}</td>
                 <td class="py-3 px-3 font-bold text-slate-700">${s.assignedCollector || 'Unassigned'}</td>
                 <td class="py-3 px-3 font-bold ${isPaid ? 'text-emerald-600' : 'text-rose-600'}">
-                    ${isPaid ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">PAID</span>' : `₱${(s.balance || 0).toLocaleString()}`}
+                    ${isPaid ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">PAID</span>' : `₱${balanceVal.toLocaleString()}`}
                 </td>
                 <td class="py-3 px-3 text-right">
-                    ${isPaid 
-                        ? `<button onclick="openReceiptModalBySubId('${s.id}')" class="bg-emerald-600 text-white px-3 py-1 rounded text-xs font-bold shadow-sm">Print</button>` 
-                        : `<button onclick="openPaymentModalBySubId('${s.id}')" class="bg-emerald-600 text-white px-3 py-1 rounded text-xs font-bold shadow-sm">Collect</button>`
+                    ${isPaid
+                        ? `<button type="button" onclick="openReceiptModalBySubId('${s.id}')" class="bg-emerald-600 text-white px-3 py-1 rounded text-xs font-bold shadow-sm">Print</button>`
+                        : `<button type="button" onclick="openPaymentModalBySubId('${s.id}')" class="bg-emerald-600 text-white px-3 py-1 rounded text-xs font-bold shadow-sm">Collect</button>`
                     }
                 </td>
             </tr>
@@ -6365,7 +6434,8 @@ function renderAlertTableRows(tbodyId, list, category) {
     // 2. MOBILE CARD VIEW (Lilitaw lang sa Android Phones)
     if (mobileContainer) {
         mobileContainer.innerHTML = filteredList.map(s => {
-            const isPaid = (s.balance || 0) <= 0;
+            const balanceVal = Number(s.balance) || 0;
+            const isPaid = balanceVal <= 0;
             return `
                 <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-3">
                     <div class="flex justify-between items-start mb-2">
@@ -6373,7 +6443,7 @@ function renderAlertTableRows(tbodyId, list, category) {
                             <span class="text-xs font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">${s.id}</span>
                             <h3 class="font-bold text-slate-800 text-base mt-1">${s.name}</h3>
                         </div>
-                        ${isPaid ? '<span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">PAID</span>' : `<span class="text-base font-extrabold text-rose-600">₱${(s.balance || 0).toLocaleString()}</span>`}
+                        ${isPaid ? '<span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">PAID</span>' : `<span class="text-base font-extrabold text-rose-600">₱${balanceVal.toLocaleString()}</span>`}
                     </div>
                     <div class="text-xs text-slate-600 space-y-1 mb-3 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
                         <p>📍 <strong>Barangay:</strong> ${s.barangay || 'Poblacion'} (${s.address || 'N/A'})</p>
@@ -6381,9 +6451,9 @@ function renderAlertTableRows(tbodyId, list, category) {
                         <p>📅 <strong>Due Day:</strong> Day ${s.dueDay || 19}</p>
                     </div>
                     <div class="flex gap-2 pt-1">
-                        ${isPaid 
-                            ? `<button onclick="openReceiptModalBySubId('${s.id}')" class="w-full bg-emerald-600 text-white py-2.5 rounded-lg text-xs font-bold shadow-sm active:scale-95 transition-transform">Print Receipt</button>` 
-                            : `<button onclick="openPaymentModalBySubId('${s.id}')" class="w-full bg-emerald-600 text-white py-2.5 rounded-lg text-xs font-bold shadow-sm active:scale-95 transition-transform">Collect Payment</button>`
+                        ${isPaid
+                            ? `<button type="button" onclick="openReceiptModalBySubId('${s.id}')" class="w-full bg-emerald-600 text-white py-2.5 rounded-lg text-xs font-bold shadow-sm active:scale-95 transition-transform">Print Receipt</button>`
+                            : `<button type="button" onclick="openPaymentModalBySubId('${s.id}')" class="w-full bg-emerald-600 text-white py-2.5 rounded-lg text-xs font-bold shadow-sm active:scale-95 transition-transform">Collect Payment</button>`
                         }
                     </div>
                 </div>
