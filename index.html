@@ -6910,45 +6910,59 @@ async function fetchPaymentsFromSupabase() {
     const sb = typeof getSupabase === 'function' ? getSupabase() : null;
     if (sb && navigator.onLine) {
         try {
-            // Kunin ang mga turned over IDs mula sa localStorage bilang backup verification
             let savedTurnovers = JSON.parse(localStorage.getItem('tacsfiber_turned_over_ids') || '[]');
 
-            const { data, error } = await sb.from('payments').select('*');
-            
-            if (error) {
-                console.error("❌ SUPABASE FETCH ERROR:", error);
-                return;
+            // ⭐ Kunin LAHAT ng rows gamit ang pagination (.range) imbes na 1,000-row cap lang
+            let allData = [];
+            const pageSize = 1000;
+            let from = 0;
+
+            while (true) {
+                const { data, error } = await sb
+                    .from('payments')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .range(from, from + pageSize - 1);
+
+                if (error) {
+                    console.error("❌ SUPABASE FETCH ERROR:", error);
+                    return;
+                }
+
+                if (!data || data.length === 0) break;
+
+                allData = allData.concat(data);
+
+                if (data.length < pageSize) break;
+                from += pageSize;
             }
 
-            console.log("📦 RAW DATA GALING SA SUPABASE 'payments':", data);
+            console.log("📦 RAW DATA GALING SA SUPABASE 'payments':", allData);
 
-            if (data) {
-                paymentLogs = data.map(p => {
-                    const recordId = p.reference_no || p.id;
-                    // ⭐ Alamin kung ito ay na-turn over na base sa database column o sa localStorage
-                    const isTurnedOver = p.turned_over === true || p.turnedOver === true || savedTurnovers.includes(recordId);
+            paymentLogs = allData.map(p => {
+                const recordId = p.reference_no || p.id;
+                const isTurnedOver = p.turned_over === true || p.turnedOver === true || savedTurnovers.includes(recordId);
 
-                    return {
-                        id: recordId,
-                        subscriberId: p.account_no || p.subscriber_id,
-                        subscriberName: p.subscriber_name,
-                        monthsPaid: p.billing_id,
-                        amountPaid: p.amount_paid,
-                        method: p.payment_method,
-                        date: p.payment_date,
-                        encodedBy: p.collected_by,
-                        timestamp: new Date(p.created_at || p.payment_date || Date.now()).getTime(),
-                        turnedOver: isTurnedOver, // ✅ Hindi na laging false!
-                        batchId: p.batch_id || null
-                    };
-                });
+                return {
+                    id: recordId,
+                    subscriberId: p.account_no || p.subscriber_id,
+                    subscriberName: p.subscriber_name,
+                    monthsPaid: p.billing_id,
+                    amountPaid: p.amount_paid,
+                    method: p.payment_method,
+                    date: p.payment_date,
+                    encodedBy: p.collected_by,
+                    timestamp: new Date(p.created_at || p.payment_date || Date.now()).getTime(),
+                    turnedOver: isTurnedOver,
+                    batchId: p.batch_id || null
+                };
+            });
 
-                // I-sort sa JavaScript mismo (pinakabago muna)
-                paymentLogs.sort((a, b) => b.timestamp - a.timestamp);
+            // I-sort sa JavaScript mismo (pinakabago muna)
+            paymentLogs.sort((a, b) => b.timestamp - a.timestamp);
 
-                localStorage.setItem('tacsfiber_payment_logs', JSON.stringify(paymentLogs));
-                console.log("📥 Na-fetch at na-update ang payment logs mula sa Supabase:", paymentLogs.length);
-            }
+            localStorage.setItem('tacsfiber_payment_logs', JSON.stringify(paymentLogs));
+            console.log("📥 Na-fetch at na-update ang payment logs mula sa Supabase:", paymentLogs.length);
         } catch (err) {
             console.error("⚠️ Error fetching payments from Supabase:", err);
         }
