@@ -6985,6 +6985,27 @@ async function submitPayment(e) {
         return;
     }
 
+    // ⭐ BILLING MONTH SEQUENCE VALIDATION (Bago galawin ang balance / logs / Supabase)
+    if (typeof validateBillingMonthSequence === 'function') {
+        const prevLogs = (typeof paymentLogs !== 'undefined' ? paymentLogs : []).filter(p =>
+            p.subscriberId === id ||
+            (sub && (p.subscriberName || '').toLowerCase() === (sub.name || '').toLowerCase())
+        );
+        const lastPaidMonthStr = prevLogs.length > 0 ? (prevLogs[0].monthsPaid || '') : '';
+        const remainingBalanceForLastMonth = sub ? Number(sub.balance || 0) : 0;
+
+        const monthCheck = validateBillingMonthSequence(
+            lastPaidMonthStr,
+            months,
+            remainingBalanceForLastMonth
+        );
+
+        if (!monthCheck.ok) {
+            alert(monthCheck.message);
+            return;
+        }
+    }
+
     // ⭐ 1. KUNIN ANG PINAKASARIWANG BASE BALANCE
     const currentBaseBalance = sub ? (sub.balance || 0) : 0;
     let newBalance = Math.max(0, currentBaseBalance - amount);
