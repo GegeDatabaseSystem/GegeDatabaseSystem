@@ -3239,42 +3239,41 @@ async function fetchSubscribersFromSupabase(isManual = false) {
             }
         } catch (e) { console.log(e); }
 
+        // ⭐ Single Source of Truth: Ang 'payments' table ang laging pangunahing hinihila
         try {
-            const payData = await fetchAllRowsPaginated(sb, 'payments', 1000);
-            const logData = await fetchAllRowsPaginated(sb, 'payment_logs', 1000);
+            if (typeof fetchPaymentsFromSupabase === 'function') {
+                await fetchPaymentsFromSupabase();
+            } else {
+                const payData = await fetchAllRowsPaginated(sb, 'payments', 1000, 'created_at');
+                const savedTurnovers = JSON.parse(localStorage.getItem('tacsfiber_turned_over_ids') || '[]');
 
-            const combinedLogs = logData && logData.length > 0 ? logData : payData;
-            const savedTurnovers = JSON.parse(localStorage.getItem('tacsfiber_turned_over_ids') || '[]');
+                if (payData && payData.length > 0) {
+                    paymentLogs = payData.map(p => {
+                        const subId = p.account_no || p.subscriber_id || 'N/A';
+                        const matchedSub = subscribers.find(s => s.id === subId);
+                        const rawDate = p.payment_date || p.date || p.timestamp || new Date().toISOString().split('T')[0];
+                        const logId = p.reference_no || p.id || 'PAY-' + Date.now();
 
-            if (combinedLogs && combinedLogs.length > 0) {
-                localStorage.setItem('tacsfiber_cached_logs', JSON.stringify(combinedLogs));
-                combinedLogs.forEach(p => {
-                    const subId = p.account_no || p.subscriber_id || 'N/A';
-                    const matchedSub = subscribers.find(s => s.id === subId);
-                    const rawDate = p.payment_date || p.date || p.timestamp || new Date().toISOString().split('T')[0];
-                    const logId = p.reference_no || p.id || 'PAY-' + Date.now();
+                        return {
+                            id: logId,
+                            subscriberId: subId,
+                            subscriberName: matchedSub ? matchedSub.name : (p.subscriber_name || 'Subscriber'),
+                            monthsPaid: p.billing_id || p.months_paid || '',
+                            amountPaid: parseFloat(p.amount_paid || p.amount || 0),
+                            date: typeof rawDate === 'string' ? rawDate.split('T')[0] : new Date(rawDate).toISOString().split('T')[0],
+                            method: p.payment_method || p.method || 'Cash',
+                            encodedBy: p.collected_by || p.encoded_by || 'System',
+                            timestamp: new Date(p.created_at || rawDate || Date.now()).getTime(),
+                            turnedOver: p.turned_over === true || p.turnedOver === true || savedTurnovers.includes(logId),
+                            batchId: p.batch_id || p.batchId || null
+                        };
+                    });
 
-                    const formattedLog = {
-                        id: logId,
-                        subscriberId: subId,
-                        subscriberName: matchedSub ? matchedSub.name : (p.subscriber_name || 'Subscriber'),
-                        monthsPaid: p.billing_id || p.months_paid || 'October 2026',
-                        amountPaid: parseFloat(p.amount_paid || p.amount || 0),
-                        date: typeof rawDate === 'string' ? rawDate.split('T')[0] : new Date(rawDate).toISOString().split('T')[0],
-                        method: p.payment_method || p.method || 'Cash',
-                        encodedBy: p.collected_by || p.encoded_by || 'System',
-                        timestamp: p.timestamp ? Number(p.timestamp) : Date.now(),
-                        turnedOver: p.turned_over || p.turnedOver || savedTurnovers.includes(logId),
-                        batchId: p.batch_id || p.batchId || null
-                    };
-
-                    if (!paymentLogs.some(existing => existing.id === formattedLog.id)) {
-                        paymentLogs.unshift(formattedLog);
-                    }
-                });
+                    paymentLogs.sort((a, b) => b.timestamp - a.timestamp);
+                    localStorage.setItem('tacsfiber_payment_logs', JSON.stringify(paymentLogs));
+                }
             }
-        } catch (e) { console.log(e); }
-        loadPaymentLogsLocal();
+        } catch (e) { console.log("Payment sync error:", e); }
 
         try {
             const usersData = await fetchAllRowsPaginated(sb, 'system_users', 1000, 'id');
@@ -3297,10 +3296,14 @@ async function fetchSubscribersFromSupabase(isManual = false) {
         }
 
         if (isManual) {
-            alert(`🟢 Sync Successful!\nNa-update ang ${subscribers.length} subscribers mula sa Supabase Cloud.`);
+            alert(`🟢 Sync Successful!\nNa-update ang ${subscribers.length} subscribers at ${paymentLogs.length} payment records mula sa Supabase Cloud.`);
         }
     } catch (err) {
         console.warn("Supabase fetch failed (Maaaring offline ka). Nagloload mula sa Local Cache...", err);
+
+        if (typeof loadPaymentLogsLocal === 'function') {
+            loadPaymentLogsLocal();
+        }
 
         const cachedSubscribers = localStorage.getItem('tacsfiber_cached_subscribers');
         if (cachedSubscribers) {
